@@ -11,7 +11,7 @@ app.use(cors());
 app.use(express.json());
 
 // MongoDB Connection
-mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/portfolio', {
+mongoose.connect(process.env.MONGODB_URI || 'mongodb+srv://vemideh999_db_user:OnjwHbnIwGbCcfh9@cluster0.snblenq.mongodb.net/portfolio', {
         useNewUrlParser: true,
         useUnifiedTopology: true,
     })
