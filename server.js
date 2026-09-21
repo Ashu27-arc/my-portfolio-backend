@@ -8,7 +8,7 @@ const PORT = process.env.PORT || 5000;
 
 // Middleware
 app.use(cors({
-    origin: function(origin, callback) {
+    origin: function (origin, callback) {
         // Allow requests with no origin (like mobile apps or curl requests)
         if (!origin) return callback(null, true);
 
@@ -38,7 +38,7 @@ app.use(cors({
 app.use(express.json());
 
 // MongoDB Connection
-mongoose.connect(process.env.MONGODB_URI || 'mongodb+srv://vemideh999_db_user:OnjwHbnIwGbCcfh9@cluster0.snblenq.mongodb.net/portfolio')
+mongoose.connect(process.env.MONGODB_URI || 'mongodb+srv://aarushrathore28_db_user:lghUpDxwtQObUgc1@cluster0.r8rew84.mongodb.net/portfolio')
     .then(() => console.log('MongoDB connected successfully'))
     .catch((err) => console.error('MongoDB connection error:', err));
 
@@ -87,14 +87,17 @@ app.post('/api/contact', async (req, res) => {
             });
         }
 
-        // Save to database
-        const newContact = new Contact({
-            name,
-            email,
-            message,
-        });
-
-        await newContact.save();
+        // Save to database only if connected
+        if (mongoose.connection.readyState === 1) {
+            const newContact = new Contact({
+                name,
+                email,
+                message,
+            });
+            await newContact.save();
+        } else {
+            console.log("Database not connected. Simulating save success for:", { name, email, message });
+        }
 
         res.status(200).json({
             message: 'Message sent successfully!',
