@@ -1,24 +1,25 @@
 const express = require('express');
 const cors = require('cors');
-const mongoose = require('mongoose');
 require('dotenv').config();
+
+const connectDB = require('./config/db');
+const contactRoutes = require('./routes/contactRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Middleware
+const allowedOrigins = [
+    'http://localhost:5173',
+    'http://localhost:3000',
+    'https://my-portfolio-bay-one-77.vercel.app',
+    /\.vercel\.app$/,
+];
+
 app.use(cors({
-    origin: function (origin, callback) {
-        // Allow requests with no origin (like mobile apps or curl requests)
+    origin(origin, callback) {
         if (!origin) return callback(null, true);
 
-        const allowedOrigins = [
-            'http://localhost:5173',
-            'http://localhost:3000',
-            /\.vercel\.app$/ // Allow all Vercel domains
-        ];
-
-        const isAllowed = allowedOrigins.some(allowed => {
+        const isAllowed = allowedOrigins.some((allowed) => {
             if (allowed instanceof RegExp) {
                 return allowed.test(origin);
             }
@@ -33,99 +34,19 @@ app.use(cors({
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization']
+    allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 app.use(express.json());
 
-// MongoDB Connection
-mongoose.connect(process.env.MONGODB_URI || 'mongodb+srv://aarushrathore28_db_user:lghUpDxwtQObUgc1@cluster0.r8rew84.mongodb.net/portfolio')
-    .then(() => console.log('MongoDB connected successfully'))
-    .catch((err) => console.error('MongoDB connection error:', err));
+connectDB();
 
-// Contact Schema
-const contactSchema = new mongoose.Schema({
-    name: {
-        type: String,
-        required: true,
-    },
-    email: {
-        type: String,
-        required: true,
-    },
-    message: {
-        type: String,
-        required: true,
-    },
-    createdAt: {
-        type: Date,
-        default: Date.now,
-    },
-});
-
-const Contact = mongoose.model('Contact', contactSchema);
-
-// Routes
 app.get('/', (req, res) => {
     res.json({
-        message: 'Portfolio Backend API'
+        message: 'Portfolio Backend API',
     });
 });
 
-// Contact form endpoint
-app.post('/api/contact', async (req, res) => {
-    try {
-        const {
-            name,
-            email,
-            message
-        } = req.body;
-
-        // Validation
-        if (!name || !email || !message) {
-            return res.status(400).json({
-                message: 'All fields are required'
-            });
-        }
-
-        // Save to database only if connected
-        if (mongoose.connection.readyState === 1) {
-            const newContact = new Contact({
-                name,
-                email,
-                message,
-            });
-            await newContact.save();
-        } else {
-            console.log("Database not connected. Simulating save success for:", { name, email, message });
-        }
-
-        res.status(200).json({
-            message: 'Message sent successfully!',
-            success: true
-        });
-    } catch (error) {
-        console.error('Error saving contact:', error);
-        res.status(500).json({
-            message: 'Failed to send message. Please try again.',
-            success: false
-        });
-    }
-});
-
-// Get all contacts (optional - for admin)
-app.get('/api/contacts', async (req, res) => {
-    try {
-        const contacts = await Contact.find().sort({
-            createdAt: -1
-        });
-        res.status(200).json(contacts);
-    } catch (error) {
-        console.error('Error fetching contacts:', error);
-        res.status(500).json({
-            message: 'Failed to fetch contacts'
-        });
-    }
-});
+app.use('/api', contactRoutes);
 
 app.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
